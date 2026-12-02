@@ -1,0 +1,9 @@
+title:
+  it: "Gravel 50 mile"
+  en: "Gravel 50 mile"
+description:
+  it: "Giro di assaggio, adatto per bici gravel"
+  en: "The perfect loop to taste Valchiusella by gravel bike"
+activity: [bike]          # trail | bike   (anche entrambi: [trail, bike])              # solo con trail: runnable | alpine | vertical
+                           # oppure lista: [runnable, alpine]
+season: [1-12]   # mesi consigliati 1-12; se lo ometti = tutto l'anno
