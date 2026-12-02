@@ -1,0 +1,19 @@
+title:
+  it: "Vertical Monte Lion"
+  en: "Vertical Monte Lion"
+description:
+  it: "Classico vertical della Valchiusella sul monte che si ammira dalle finestre dell'hub"
+  en: "You can admire it from the hub windows and you can then run up straight to its top"
+activity: [trail]          # trail | bike   (anche entrambi: [trail, bike])
+style: vertical             # solo con trail: runnable | alpine | vertical
+                           # oppure lista: [runnable, alpine]
+warning:                   # facoltativo, riquadro evidenziato
+  it: "Sentiero a tratti stretto, ripido e poco segnato"
+  en: "Trail can be narrow, steep and poorly marked in places"
+season: [5, 6, 7, 8, 9, 10, 11]   # mesi consigliati 1-12; se lo ometti = tutto l'anno
+snow:
+  it: "Neve sopra i 2000 m da dicembre a inizio maggio"
+  en: "Snow above 2000 m form December until the beginning of May"
+# type: loop               # loop | point — rilevato in automatico
+# from_hub: true           # rilevato in automatico (partenza entro 600 m dall'Hub)
+# order: 1                 # posizione in elenco, più basso = prima
