@@ -1,0 +1,9 @@
+title:
+  it: "Gravel 100 mile"
+  en: "Gravel 100 mile"
+description:
+  it: "Tutto il giro della morena, adattato per la bici"
+  en: "Discover the moraine on your bike"
+activity: [bike]          # trail | bike   (anche entrambi: [trail, bike])              # solo con trail: runnable | alpine | vertical
+                           # oppure lista: [runnable, alpine]
+   # mesi consigliati 1-12; se lo ometti = tutto l'anno
