@@ -11,4 +11,21 @@
 # `note` è opzionale (es. stagionale, potabile?), anche in it/en:
 #   - { name: "Sorgente X", coords: "45.56, 7.68", note: { it: "Secca d'estate", en: "Dry in summer" } }
 
-water: []
+water:
+  - { name: "Punto acqua 1", coords: "45.507565, 7.787761" }
+  - { name: "Punto acqua 2", coords: "45.493984, 7.801879" }
+  - { name: "Punto acqua 3", coords: "45.495022, 7.779360" }
+  - { name: "Punto acqua 4", coords: "45.491399, 7.761004" }
+  - { name: "Punto acqua 5", coords: "45.500632, 7.740742" }
+  - { name: "Punto acqua 6", coords: "45.500333, 7.709688" }
+  - { name: "Punto acqua 7", coords: "45.528250, 7.708465" }
+  - { name: "Punto acqua 8", coords: "45.529493, 7.708903" }
+  - { name: "Punto acqua 9", coords: "45.531733, 7.685972" }
+  - { name: "Punto acqua 10", coords: "45.537490, 7.665946" }
+  - { name: "Punto acqua 11", coords: "45.529168, 7.699050" }
+  - { name: "Punto acqua 12", coords: "45.509666, 7.748740" }
+  - { name: "Punto acqua 13", coords: "45.509591, 7.751532" }
+  - { name: "Punto acqua 14", coords: "45.497652, 7.766440" }
+  - { name: "Punto acqua 15", coords: "45.468058, 7.756132" }
+  - { name: "Punto acqua 16", coords: "45.442858, 7.768181" }
+  - { name: "Punto acqua 17", coords: "45.447193, 7.753322" }
