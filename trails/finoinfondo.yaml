@@ -1,0 +1,13 @@
+title:
+  it: "Fino in Fondo"
+  en: "Fino in Fondo"
+description:
+  it: "Quindici chilometri di sentieri dove poter mischiare velocità e tecnicità"
+  en: "Fifteen kilometres of trails where you can mix speed and technical terrain"
+activity: [trail]
+style: alpine
+season: [4, 5, 6, 7, 8, 9, 10, 11, 12]
+snow:
+  it: "Possibili tratti con neve da dicembre a inizio aprile"
+  en: "Some sections may be snow-covered from December to early April."
+  
