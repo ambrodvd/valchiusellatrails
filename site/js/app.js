@@ -467,6 +467,45 @@
     showCursor(pts[best]);
   }
 
+  // ------------------------------------------------------------ welcome
+  // Shown on the first visit; the choice is remembered and applied as the
+  // activity filter (still toggleable from the chips). Logo click reopens it.
+  function showWelcome(on) {
+    $("#welcome").hidden = !on;
+    document.body.classList.toggle("welcome-open", on);
+    if (on) {
+      for (const a of Object.keys(ACT_COLOR)) {
+        const n = state.trails.filter((x) => x.activity.includes(a)).length;
+        const el = $(`#welcome [data-count="${a}"]`);
+        if (el) el.textContent = t("count")(n);
+      }
+    }
+  }
+
+  function applyMode(mode) {
+    const f = state.filters;
+    f.act.clear(); f.style.clear();
+    if (ACT_COLOR[mode]) f.act.add(mode);
+    renderList();
+    const vis = state.trails.filter(matches);
+    if (vis.length) map.fitBounds(L.latLngBounds(vis.flatMap((x) => x.bounds)), fitPadding());
+  }
+
+  function chooseMode(mode) {
+    store.set("mode", mode);
+    showWelcome(false);
+    if (state.selected) go(null);
+    applyMode(mode);
+  }
+
+  function bindWelcome() {
+    $$("#welcome [data-mode]").forEach((b) => b.addEventListener("click", () => chooseMode(b.dataset.mode)));
+    $(".brand").addEventListener("click", (e) => { e.preventDefault(); showWelcome(true); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("#welcome").hidden && store.get("mode")) showWelcome(false);
+    });
+  }
+
   // ------------------------------------------------------------ mobile sheet
   function setExpanded(on) {
     $("#panel").classList.toggle("expanded", on);
@@ -542,10 +581,16 @@
     bindFilters();
     $$(".lang button").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
     $("#grip").addEventListener("click", () => setExpanded(!$("#panel").classList.contains("expanded")));
+    bindWelcome();
     window.addEventListener("hashchange", route);
     route();
     if (!state.selected && trails.length) {
-      map.fitBounds(L.latLngBounds(trails.flatMap((x) => x.bounds)), fitPadding());
+      const mode = store.get("mode");
+      if (mode) applyMode(mode);
+      else {
+        map.fitBounds(L.latLngBounds(trails.flatMap((x) => x.bounds)), fitPadding());
+        showWelcome(true);
+      }
     }
   }
 

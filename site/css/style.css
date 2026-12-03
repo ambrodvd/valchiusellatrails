@@ -234,3 +234,39 @@ svg { flex: none; }
   .leaflet-top.leaflet-left { left: 0; }
   .leaflet-bottom { bottom: 46vh; }
 }
+
+/* ------------------------------------------------ welcome */
+.welcome {
+  position: fixed; inset: 0; z-index: 990; display: grid; place-items: center; padding: 76px 16px 24px;
+  background: rgba(18, 38, 43, .35); backdrop-filter: blur(6px) saturate(.8); -webkit-backdrop-filter: blur(6px) saturate(.8);
+  overflow-y: auto;
+}
+body.welcome-open .brand, body.welcome-open .searchbox, body.welcome-open .sheet { visibility: hidden; }
+.welcome-card {
+  width: min(560px, 100%); background: var(--sand); border-radius: 24px; box-shadow: var(--shadow);
+  padding: 30px 28px 20px; text-align: center; animation: welcome-in .35s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes welcome-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+.welcome-logo { width: 72px; height: 72px; border-radius: 50%; display: block; margin: 0 auto 12px; }
+.welcome h1 { font-family: var(--font-head); font-weight: 800; font-size: 28px; letter-spacing: -.02em; margin: 2px 0 10px; }
+.welcome-text { color: var(--ink-2); line-height: 1.5; margin: 0 auto 22px; max-width: 44ch; }
+.welcome-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: 18px 16px 16px; border: 2px solid transparent; border-radius: 18px; background: var(--paper);
+  box-shadow: 0 2px 6px rgba(18, 38, 43, .08); transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.choice:hover, .choice:focus-visible { border-color: var(--c); transform: translateY(-2px); box-shadow: var(--shadow); outline: 0; }
+.choice svg {
+  width: 40px; height: 40px; padding: 8px; border-radius: 12px; margin-bottom: 6px;
+  background: var(--c); fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round;
+}
+.choice b { font-family: var(--font-head); font-weight: 800; font-size: 18px; }
+.choice small { color: var(--ink-2); font-size: 13px; line-height: 1.35; }
+.choice .count { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--c); }
+.welcome-all { margin-top: 16px; border: 0; background: none; color: var(--ink-2); text-decoration: underline; font-size: 14px; padding: 6px; }
+@media (max-width: 520px) {
+  .welcome-card { padding: 24px 18px 14px; }
+  .welcome h1 { font-size: 23px; }
+  .welcome-choices { grid-template-columns: 1fr; }
+}
