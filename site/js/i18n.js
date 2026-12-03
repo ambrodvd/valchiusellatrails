@@ -27,9 +27,7 @@ window.I18N = {
     notFound: "Percorso non trovato.",
     welcomeEyebrow: "Valchiusella Mountain Hub",
     welcomeTitle: "Benvenuto in Valchiusella",
-    welcomeText: "Mulattiere, creste e strade bianche tra la Valchiusella e il Canavese: scegli come vuoi muoverti e scarica la traccia GPX, con altimetria, punti acqua e stagione consigliata.",
-    welcomeTrail: "Corribili, alpini e vertical",
-    welcomeBike: "Strade bianche e sentieri in sella",
+    welcomeText: "Sentieri, creste e strade bianche tra la Valchiusella e il Canavese: scegli come vuoi muoverti e scarica la traccia GPX, con altimetria, punti acqua e stagione consigliata.",
     welcomeAll: "Vedi tutti i percorsi",
   },
   en: {
@@ -59,9 +57,7 @@ window.I18N = {
     notFound: "Route not found.",
     welcomeEyebrow: "Valchiusella Mountain Hub",
     welcomeTitle: "Welcome to Valchiusella",
-    welcomeText: "Mule tracks, ridges and gravel roads across Valchiusella and the Canavese: choose how you want to move and download the GPX, with elevation profile, water points and best season.",
-    welcomeTrail: "Hilly, alpine and vertical routes",
-    welcomeBike: "Gravel roads and trails on two wheels",
+    welcomeText: "Trails, ridges and gravel roads across Valchiusella and the Canavese: choose how you want to move and download the GPX, with elevation profile, water points and best season.",
     welcomeAll: "Show all routes",
   },
 };
