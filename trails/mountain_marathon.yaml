@@ -1,0 +1,16 @@
+title:
+  it: "Maratona alpina di Traversella"
+  en: "Traversella Alpine Marathon"
+description:
+  it: "Una maratona di montagna che ripercorre tutti i sentieri più belli della valle, raggiungendo alcune delle cime più iconiche"
+  en: "A mountain marathon along all the finest trails in the valley, reaching some of its most iconic summits"
+activity: [trail]
+style: alpine
+season: [5, 6, 7, 8, 9, 10, 11]
+warning:
+  it: "Sentiero a tratti stretto, ripido e poco segnato"
+  en: "Trail can be narrow, steep and poorly marked in places"
+snow:
+  it: "Neve sopra i 1200 m da dicembre a inizio maggio"
+  en: "Snow above 1200 m from December until early May"
+  

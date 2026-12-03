@@ -1,0 +1,13 @@
+title:
+  it: "Mezza Maratona alpina di Traversella"
+  en: "Traversella Alpine Half Marathon"
+description:
+  it: "Una mezza maratona su sentiero tutta corribile, nonostante la lunga salita al Passo Lion"
+  en: "A fully runnable trail half marathon, despite the long climb to Passo Lion"
+activity: [trail]
+style: runnable
+season: [3, 4, 5, 6, 7, 8, 9, 10, 11]
+snow:
+  it: "Possibile neve nei tratti poco esposti da dicembre a inizio aprile"
+  en: "Snow possible on shaded sections from December to early April"
+  
