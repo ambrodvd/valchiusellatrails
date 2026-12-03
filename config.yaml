@@ -23,5 +23,9 @@ map:
   # "Outdoors" base map. Leave empty to hide it.
   thunderforest_key: ""
 
+# Water points from water.yaml are attached to every trail passing
+# within this distance (metres).
+water_radius_m: 100
+
 # A track is considered a loop when start and end are closer than this.
 loop_threshold_m: 300

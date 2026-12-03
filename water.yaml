@@ -1,0 +1,14 @@
+# Punti acqua — elenco unico per tutto il sito.
+#
+# Ogni punto compare SEMPRE sulla mappa principale e viene aggiunto
+# automaticamente a ogni traccia che ci passa entro `water_radius_m`
+# (config.yaml): lista "Punti acqua" con il km, e waypoint nel GPX scaricabile.
+#
+# Due formati, scegli quello che preferisci:
+#   - { name: "Fontana di Fondo", coords: "45.5612, 7.6801" }   # incollato da Google Maps
+#   - { name: "Fontana di Fondo", lat: 45.5612, lon: 7.6801 }
+#
+# `note` è opzionale (es. stagionale, potabile?), anche in it/en:
+#   - { name: "Sorgente X", coords: "45.56, 7.68", note: { it: "Secca d'estate", en: "Dry in summer" } }
+
+water: []

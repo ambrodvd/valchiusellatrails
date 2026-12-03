@@ -45,7 +45,7 @@
   };
 
   // ------------------------------------------------------------ map
-  let map, layerControl, cursorMarker, poiLayer, chart;
+  let map, layerControl, cursorMarker, poiLayer, waterLayer, chart;
   const trailLayers = new Map(); // slug -> { casing, line, hit, start }
 
   function fitPadding() {
@@ -123,6 +123,10 @@
       hit.bindTooltip(() => loc(tr.title), { sticky: true, className: "trail-tip" });
       trailLayers.set(tr.slug, { casing, line, hit, start });
     }
+
+    // all water points (water.yaml): always on the overview map
+    waterLayer = L.layerGroup().addTo(map);
+    for (const w of state.cfg.water || []) waterMarker(w).addTo(waterLayer);
 
     poiLayer = L.layerGroup().addTo(map);
     cursorMarker = L.marker([0, 0], {
@@ -316,7 +320,7 @@
     const water = tr.pois.filter((p) => p.kind === "water");
     const other = tr.pois.filter((p) => p.kind !== "water");
     const poiList = (arr, kind) => `<ul class="pois">${arr.map((p) =>
-      `<li><button data-lat="${p.lat}" data-lon="${p.lon}"><span class="dot ${kind}">${kind === "water" ? ICON.drop : ICON.flag}</span>${esc(p.name || "—")}</button></li>`).join("")}</ul>`;
+      `<li><button data-lat="${p.lat}" data-lon="${p.lon}"><span class="dot ${kind}">${kind === "water" ? ICON.drop : ICON.flag}</span><span class="pname">${esc(p.name || "—")}${loc(p.note) ? `<small>${esc(loc(p.note))}</small>` : ""}</span>${p.km != null ? `<span class="pkm">km ${fmt(p.km, 1)}</span>` : ""}</button></li>`).join("")}</ul>`;
     const snow = loc(tr.snow);
     const desc = loc(tr.description);
     const warning = loc(tr.warning);
@@ -366,19 +370,30 @@
     drawPois(tr);
   }
 
+  function poiPopup(p) {
+    const water = p.kind === "water";
+    const note = loc(p.note);
+    return `<strong>${esc(p.name || t(water ? "water" : "poi"))}</strong>` +
+      (p.km != null ? `<br><span class="muted">km ${fmt(p.km, 1)}</span>` : "") +
+      (note ? `<br>${esc(note)}` : "");
+  }
+
+  function waterMarker(p) {
+    return L.marker([p.lat, p.lon], {
+      icon: L.divIcon({ className: "", html: `<div class="water-pin">${ICON.drop}</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -13] }),
+      title: p.name,
+    }).bindPopup(() => poiPopup(p));
+  }
+
   function drawPois(tr) {
     poiLayer.clearLayers();
+    if (map.hasLayer(waterLayer)) map.removeLayer(waterLayer);
     for (const p of tr.pois) {
-      const water = p.kind === "water";
+      if (p.kind === "water") { waterMarker(p).addTo(poiLayer); continue; }
       L.marker([p.lat, p.lon], {
-        icon: L.divIcon({
-          className: "",
-          html: water ? `<div class="water-pin">${ICON.drop}</div>` : '<div class="poi-pin"></div>',
-          iconSize: water ? [26, 26] : [14, 14],
-          iconAnchor: water ? [13, 13] : [7, 7],
-        }),
+        icon: L.divIcon({ className: "", html: '<div class="poi-pin"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }),
         title: p.name,
-      }).bindPopup(esc(p.name || t(water ? "water" : "poi"))).addTo(poiLayer);
+      }).bindPopup(() => poiPopup(p)).addTo(poiLayer);
     }
   }
 
@@ -482,6 +497,7 @@
       state.selected = null;
       if (chart) { chart.destroy(); chart = null; }
       poiLayer.clearLayers();
+      if (!map.hasLayer(waterLayer)) waterLayer.addTo(map);
       $("#detail-view").hidden = true;
       $("#list-view").hidden = false;
       styleForSelection();

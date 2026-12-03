@@ -37,6 +37,8 @@ PROFILE_POINTS = 400        # resampled points for the elevation chart
 SIMPLIFY_TOLERANCE_M = 4.0  # Douglas-Peucker tolerance for the map line
 ELE_SMOOTH_WINDOW = 5       # moving-average window (points) before gain calc
 ELE_HYSTERESIS_M = 3.0      # ignore elevation wiggles smaller than this
+WATER_MATCH_DEFAULT_M = 100  # global water point counted on a trail within this distance
+WATER_DEDUPE_M = 40         # per-trail water closer than this to a global one is a duplicate
 WATER_RE = re.compile(r"water|acqua|fontan|fountain|sorgente|spring|drinking", re.I)
 
 EARTH_R = 6371008.8
@@ -113,6 +115,45 @@ def gain_loss(ele: list[float]) -> tuple[float, float]:
     return up, down
 
 
+def nearest_on_track(lat, lon, lats, lons, cum) -> tuple[float, float]:
+    """Distance (m) from a point to the track polyline and its position along it (m)."""
+    k = EARTH_R * math.pi / 180
+    kx = k * math.cos(math.radians(lat))
+    best_d, best_pos = float("inf"), 0.0
+    for i in range(len(lats) - 1):
+        ax, ay = (lons[i] - lon) * kx, (lats[i] - lat) * k
+        bx, by = (lons[i + 1] - lon) * kx, (lats[i + 1] - lat) * k
+        dx, dy = bx - ax, by - ay
+        seg2 = dx * dx + dy * dy
+        t = 0.0 if seg2 == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / seg2))
+        d = math.hypot(ax + t * dx, ay + t * dy)
+        if d < best_d:
+            best_d, best_pos = d, cum[i] + t * (cum[i + 1] - cum[i])
+    return best_d, best_pos
+
+
+def load_global_water() -> list[dict]:
+    """Read water.yaml: one list of water points shared by the whole site."""
+    path = ROOT / "water.yaml"
+    if not path.exists():
+        return []
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    out = []
+    for i, w in enumerate(data.get("water") or [], 1):
+        try:
+            if "coords" in w:
+                lat, lon = (float(x) for x in str(w["coords"]).replace(";", ",").split(",")[:2])
+            else:
+                lat, lon = float(w["lat"]), float(w["lon"])
+        except Exception as exc:
+            raise ValueError(f"water.yaml entry #{i}: bad coordinates ({exc})") from exc
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError(f"water.yaml entry #{i}: coordinates out of range")
+        out.append({"name": str(w.get("name", "")).strip(), "lat": round(lat, 6), "lon": round(lon, 6),
+                    "note": localized(w.get("note"), "note", "water.yaml"), "kind": "water"})
+    return out
+
+
 # ----------------------------------------------------------------- helpers
 def localized(value, field: str, slug: str) -> dict:
     """Accept either a plain string or {it:..., en:...}."""
@@ -170,7 +211,7 @@ def resample_profile(cum, lats, lons, eles, n):
 
 
 # ----------------------------------------------------------------- per trail
-def process_trail(gpx_path: Path, cfg: dict) -> dict:
+def process_trail(gpx_path: Path, cfg: dict, global_water: list[dict]) -> dict:
     slug = gpx_path.stem
     meta_path = gpx_path.with_suffix(".yaml")
     meta = yaml.safe_load(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
@@ -246,6 +287,22 @@ def process_trail(gpx_path: Path, cfg: dict) -> dict:
         pois.append({"name": p.get("name", ""), "lat": float(p["lat"]), "lon": float(p["lon"]),
                      "kind": "poi"})
 
+    # global water points (water.yaml) near the track; per-trail ones within
+    # WATER_DEDUPE_M of a global point are dropped as duplicates
+    radius = cfg.get("water_radius_m", WATER_MATCH_DEFAULT_M)
+    near = []
+    for w in global_water:
+        d, pos = nearest_on_track(w["lat"], w["lon"], lats, lons, cum)
+        if d <= radius:
+            near.append({**w, "km": round(pos / 1000, 2)})
+    pois = [p for p in pois if not (p["kind"] == "water" and any(
+        haversine(p["lat"], p["lon"], w["lat"], w["lon"]) <= WATER_DEDUPE_M for w in near))]
+    for p in pois:
+        if p["kind"] == "water":
+            p["km"] = round(nearest_on_track(p["lat"], p["lon"], lats, lons, cum)[1] / 1000, 2)
+    pois += near
+    pois.sort(key=lambda p: (p["kind"] != "water", p.get("km", 0)))
+
     title = localized(meta.get("title"), "title", slug) or localized(
         (src.tracks[0].name if src.tracks and src.tracks[0].name else None) or src.name
         or slug.replace("-", " ").title(), "title", slug)
@@ -301,9 +358,14 @@ def main() -> int:
         old.unlink()
 
     trails, errors = [], 0
+    try:
+        global_water = load_global_water()
+    except Exception as exc:
+        print(f"  ✗ {exc}", file=sys.stderr)
+        return 1
     for gpx_path in sorted(TRAILS_DIR.glob("*.gpx")):
         try:
-            t = process_trail(gpx_path, cfg)
+            t = process_trail(gpx_path, cfg, global_water)
             trails.append(t)
             print(f"  ✓ {t['slug']}: {t['distance_km']} km, D+ {t['ele_gain']} m, {t['type']}")
         except Exception as exc:  # report every broken file, then fail
@@ -314,9 +376,12 @@ def main() -> int:
     (DATA_DIR / "trails.json").write_text(
         json.dumps(trails, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    public_cfg = {"site": cfg["site"], "hub": cfg.get("hub"), "map": cfg.get("map", {})}
+    public_cfg = {"site": cfg["site"], "hub": cfg.get("hub"), "map": cfg.get("map", {}),
+                  "water": global_water}
     (DATA_DIR / "config.json").write_text(json.dumps(public_cfg, ensure_ascii=False), encoding="utf-8")
 
+    used = sum(any(p["kind"] == "water" for p in t["pois"]) for t in trails)
+    print(f"Water points: {len(global_water)} global, on {used} trail(s)")
     print(f"Built {len(trails)} trail(s) → {DATA_DIR.relative_to(ROOT)}/trails.json")
     return 1 if errors else 0
 
