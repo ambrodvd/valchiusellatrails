@@ -290,6 +290,8 @@ def process_trail(gpx_path: Path, cfg: dict, global_water: list[dict]) -> dict:
     # global water points (water.yaml) near the track; per-trail ones within
     # WATER_DEDUPE_M of a global point are dropped as duplicates
     radius = cfg.get("water_radius_m", WATER_MATCH_DEFAULT_M)
+    if "bike" in activity:
+        radius = cfg.get("water_radius_bike_m", radius)
     near = []
     for w in global_water:
         d, pos = nearest_on_track(w["lat"], w["lon"], lats, lons, cum)

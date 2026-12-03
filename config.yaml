@@ -26,6 +26,8 @@ map:
 # Water points from water.yaml are attached to every trail passing
 # within this distance (metres).
 water_radius_m: 100
+# Wider radius for gravel/MTB tracks (a short detour by bike is cheap).
+water_radius_bike_m: 500
 
 # A track is considered a loop when start and end are closer than this.
 loop_threshold_m: 300
