@@ -1,0 +1,15 @@
+title:
+  it: "Vertical Cima Bossola"
+  en: "Vertical Cima Bossola"
+description:
+  it: "I puristi diranno che un vertical deve avere 1000m di dislivello, ma questa salita, pur avendo qualche metro in meno, rimane una delle più belle della valle"
+  en: "Purists will say a vertical needs 1,000 m of elevation gain, but even a few metres short, this climb is still one of the most beautiful in the valley"
+activity: [trail]
+style: vertical
+warning:
+  it: "Sentiero a tratti ripido e roccioso"
+  en: "Trail can be very steep and rocky in places"
+season: [4, 5, 6, 7, 8, 9, 10, 11]
+snow:
+  it: "Neve sopra i 2000 m da dicembre a inizio aprile"
+  en: "Snow above 2000 m from December until early April"
