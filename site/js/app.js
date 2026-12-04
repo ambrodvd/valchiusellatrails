@@ -2,11 +2,14 @@
 (() => {
   "use strict";
 
-  const ACT_COLOR = { trail: "#e0602c", bike: "#6f4bd8" }; // keep in sync with --c-trail / --c-bike
+  // activity colours (tags, chips); trail is a deep cut of the logo orange so white text passes AA
+  const ACT_COLOR = { trail: "#c2391a", bike: "#6f4bd8" };
   // Trail running sub-categories: each has its own colour (tags, chips, map lines)
   const STYLE_COLOR = { runnable: "#f5b800", alpine: "#f76707", vertical: "#e03131" };
   const NO_ACT_COLOR = "#3c5257";
-  const INK = "#12262b";
+  const INK = "#013c4b"; // keep in sync with --ink (VMH logo petrol)
+  // below this zoom the overview hides water points and start pins, so the routes stay readable
+  const DETAIL_ZOOM = 13;
   const NOW_MONTH = new Date().getMonth() + 1;
   const MOBILE = () => window.matchMedia("(max-width: 820px)").matches;
   // phones/tablets: no hover, so no tooltips and a wider tap tolerance
@@ -23,6 +26,10 @@
     snow: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#2b7fc4" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>',
     hub: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M3 19 9.5 8l3.5 5 2.5-3L21 19Z"/></svg>',
     warn: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17.5v.01"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 14l6 4M15 14l-6 4"/></svg>',
+    flake: '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>',
+    nav: '<svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8-8-2Z"/></svg>',
+    ext: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   };
 
   const state = {
@@ -105,8 +112,9 @@
       const icon = L.divIcon({ className: "", html: `<div class="hub-pin"><img src="img/logo-vmh.png" alt=""></div>`, iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -22] });
       L.marker([hub.lat, hub.lon], { icon, zIndexOffset: 1000, title: hub.name })
         .addTo(map)
-        .bindPopup(() => `<strong>${esc(hub.name)}</strong><br><span class="muted">${esc(t("hub"))}</span>` +
-          (hub.url ? `<br><a href="${esc(hub.url)}" target="_blank" rel="noopener">${esc(hub.url.replace(/^https?:\/\//, ""))}</a>` : ""));
+        .bindPopup(() => `<div class="hub-pop"><strong>${esc(hub.name)}</strong><p>${esc(t("hubText"))}</p>` +
+          `<a href="${esc(directionsURL(hub.lat, hub.lon))}" target="_blank" rel="noopener">${esc(t("directions"))} →</a>` +
+          (hub.url ? ` · <a href="${esc(hub.url)}" target="_blank" rel="noopener">${esc(t("hubSite"))}</a>` : "") + "</div>");
     }
 
     for (const tr of state.trails) {
@@ -135,10 +143,36 @@
     for (const w of state.cfg.water || []) waterMarker(w).addTo(waterLayer);
 
     poiLayer = L.layerGroup().addTo(map);
+    map.on("zoomend", updateOverviewDetail);
     cursorMarker = L.marker([0, 0], {
       icon: L.divIcon({ className: "", html: '<div class="cursor-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
       interactive: false, zIndexOffset: 2000,
     });
+  }
+
+  const directionsURL = (lat, lon) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+
+  // Overview readability: water points and start pins only from DETAIL_ZOOM up
+  // (on a route page its own water points live in poiLayer and always show).
+  function updateOverviewDetail() {
+    const close = map.getZoom() >= DETAIL_ZOOM;
+    const wantWater = !state.selected && close;
+    if (wantWater && !map.hasLayer(waterLayer)) waterLayer.addTo(map);
+    if (!wantWater && map.hasLayer(waterLayer)) map.removeLayer(waterLayer);
+    for (const [slug, lay] of trailLayers) {
+      const shown = map.hasLayer(lay.line);
+      const want = shown && (state.selected ? state.selected === slug : close);
+      if (want && !map.hasLayer(lay.start)) lay.start.addTo(map);
+      if (!want && map.hasLayer(lay.start)) map.removeLayer(lay.start);
+    }
+  }
+
+  // Frame the overview on the trail routes: the 80–330 km gravel loops would
+  // otherwise set the zoom and squash every trail route into the Hub.
+  function overviewBounds(list) {
+    const foot = list.filter((x) => !x.activity.includes("bike"));
+    const use = foot.length ? foot : list;
+    return L.latLngBounds(use.flatMap((x) => x.bounds));
   }
 
   // ------------------------------------------------------------ tap/click on a route
@@ -201,11 +235,12 @@
   function showOnMap(visibleSlugs) {
     for (const [slug, lay] of trailLayers) {
       const show = visibleSlugs.has(slug);
-      for (const l of [lay.casing, lay.line, lay.hit, lay.start]) {
+      for (const l of [lay.casing, lay.line, lay.hit]) {
         if (show && !map.hasLayer(l)) l.addTo(map);
         if (!show && map.hasLayer(l)) map.removeLayer(l);
       }
     }
+    updateOverviewDetail();
   }
 
   function styleForSelection() {
@@ -324,7 +359,7 @@
   function tagsHTML(tr) {
     const b = [];
     for (const a of tr.activity) b.push(`<span class="tag act" style="--c:${ACT_COLOR[a] || NO_ACT_COLOR}">${esc(t(a))}</span>`);
-    for (const s of tr.style) b.push(`<span class="tag style s-${esc(s)}" style="--c:${STYLE_COLOR[s] || ACT_COLOR.trail}">${esc(t(s))}</span>`);
+    for (const s of tr.style) b.push(`<span class="tag style" style="--c:${STYLE_COLOR[s] || ACT_COLOR.trail}">${esc(t(s))}</span>`);
     b.push(`<span class="tag">${esc(t(tr.type))}</span>`);
     if (tr.from_hub) b.push(`<span class="tag hub">${esc(t("startsHub"))}</span>`);
     return `<div class="tags">${b.join("")}</div>`;
@@ -368,6 +403,58 @@
       `<span class="${all || season.includes(i + 1) ? "ok" : ""} ${i + 1 === NOW_MONTH ? "now" : ""}" title="${esc(t("monthsLong")[i])}">${m}</span>`).join("")}</div>`;
   }
 
+  // "mag–nov" style ranges from a list of months (handles wrap-around, e.g. nov–mar)
+  function monthRanges(months) {
+    const set = new Set(months);
+    const names = t("monthsShort");
+    if (set.size >= 12) return `${names[0]}–${names[11]}`;
+    const out = [];
+    for (let m = 1; m <= 12; m++) {
+      const prev = m === 1 ? 12 : m - 1;
+      if (!set.has(m) || (set.has(prev) && set.size < 12)) continue;
+      let end = m, n = 0;
+      while (n < 11 && set.has(end === 12 ? 1 : end + 1) && (end === 12 ? 1 : end + 1) !== m) { end = end === 12 ? 1 : end + 1; n++; }
+      out.push(end === m ? names[m - 1] : `${names[m - 1]}–${names[end - 1]}`);
+    }
+    return out.join(", ");
+  }
+
+  // Can I go today? Shown right under the title, where the decision is made.
+  function statusHTML(tr) {
+    const when = t("inMonth")(t("monthsLong")[NOW_MONTH - 1]);
+    const out = [];
+    if (tr.season.length && !tr.season.includes(NOW_MONTH)) {
+      out.push(`<div class="status" role="note">${ICON.cal}<span><strong>${esc(t("offSeason")(when))}</strong> ${esc(t("bestMonths")(monthRanges(tr.season)))}</span></div>`);
+    }
+    if (snowNow(tr)) {
+      out.push(`<div class="status snow" role="note">${ICON.flake}<span><strong>${esc(t("snowNow")(when))}</strong> ${esc(loc(tr.snow))}</span></div>`);
+    }
+    return out.join("");
+  }
+  // snow note goes to the top in its months (snow_months in the YAML), Nov–Apr if unset
+  const snowNow = (tr) => !!loc(tr.snow) &&
+    ((tr.snow_months && tr.snow_months.length) ? tr.snow_months : [11, 12, 1, 2, 3, 4]).includes(NOW_MONTH);
+
+  function hubCardHTML(tr) {
+    const hub = state.cfg.hub;
+    if (!hub || hub.lat == null) return "";
+    return `
+      <section class="hubcard">
+        <div class="hc-head">
+          <img src="img/logo-vmh.png" alt="" width="52" height="52">
+          <div>
+            <h3>${esc(hub.name)}</h3>
+            ${tr.from_hub ? `<p class="hc-start">${esc(t("hubStartsHere"))}</p>` : ""}
+          </div>
+        </div>
+        <p class="hc-text">${esc(t("hubText"))}</p>
+        <div class="hc-actions">
+          <a href="${esc(directionsURL(hub.lat, hub.lon))}" target="_blank" rel="noopener">${ICON.nav}${esc(t("directions"))}</a>
+          ${hub.url ? `<a class="ghost" href="${esc(hub.url)}" target="_blank" rel="noopener">${ICON.ext}${esc(t("hubSite"))}</a>` : ""}
+        </div>
+      </section>`;
+  }
+
   function renderDetail(tr) {
     const water = tr.pois.filter((p) => p.kind === "water");
     const other = tr.pois.filter((p) => p.kind !== "water");
@@ -382,6 +469,7 @@
         <button class="back" id="back">${ICON.back}${esc(t("back"))}</button>
         <h2>${esc(loc(tr.title))}</h2>
         ${tagsHTML(tr)}
+        ${statusHTML(tr)}
       </div>
       <div class="bigstats">
         <div><small>${esc(t("dist"))}</small><b>${fmt(tr.distance_km, 1)}<span>km</span></b></div>
@@ -390,7 +478,7 @@
       </div>
       ${warning ? `<div class="warning" role="note">${ICON.warn}<span><strong>${esc(t("warning"))}:</strong> ${esc(warning)}</span></div>` : ""}
       <section class="block">
-        <h4>${esc(t("profile"))}</h4>
+        <h3>${esc(t("profile"))}</h3>
         <div class="chart-box"><canvas id="profile"></canvas></div>
         <div class="subline">
           <span>${esc(t("loss"))} ${fmt(tr.ele_loss)} m</span>
@@ -399,18 +487,19 @@
       </section>
       ${desc ? `<section class="block"><p>${esc(desc)}</p></section>` : ""}
       <section class="block">
-        <h4>${esc(t("season"))}</h4>
+        <h3>${esc(t("season"))}</h3>
         ${monthsHTML(tr.season)}
-        ${snow ? `<div class="snow">${ICON.snow}<span><strong>${esc(t("snow"))}:</strong> ${esc(snow)}</span></div>` : ""}
+        ${snow && !snowNow(tr) ? `<div class="snow">${ICON.snow}<span><strong>${esc(t("snow"))}:</strong> ${esc(snow)}</span></div>` : ""}
       </section>
       <section class="block">
-        <h4>${esc(t("water"))}</h4>
+        <h3>${esc(t("water"))}</h3>
         ${water.length ? poiList(water, "water") : `<p class="muted">${esc(t("noWater"))}</p>`}
       </section>
-      ${other.length ? `<section class="block"><h4>${esc(t("poi"))}</h4>${poiList(other, "poi")}</section>` : ""}
+      ${other.length ? `<section class="block"><h3>${esc(t("poi"))}</h3>${poiList(other, "poi")}</section>` : ""}
       <div class="dl-bar">
         <a class="download" href="${esc(tr.gpx)}" download="${esc(tr.slug)}.gpx">${ICON.dl}${esc(t("download"))}</a>
-      </div>`;
+      </div>
+      ${hubCardHTML(tr)}`;
 
     $("#back").addEventListener("click", () => go(null));
     $$("#detail-view .pois button").forEach((b) => b.addEventListener("click", () => {
@@ -439,7 +528,6 @@
 
   function drawPois(tr) {
     poiLayer.clearLayers();
-    if (map.hasLayer(waterLayer)) map.removeLayer(waterLayer);
     for (const p of tr.pois) {
       if (p.kind === "water") { waterMarker(p).addTo(poiLayer); continue; }
       L.marker([p.lat, p.lon], {
@@ -455,6 +543,7 @@
     const pts = tr.profile.filter((p) => p[1] != null);
     if (!pts.length || !window.Chart) { $(".chart-box").innerHTML = '<p class="muted">–</p>'; return; }
 
+    Chart.defaults.font.family = "Barlow, system-ui, sans-serif";
     const canvas = $("#profile");
     const ctx = canvas.getContext("2d");
     const color = colorOf(tr);
@@ -472,7 +561,7 @@
           legend: { display: false },
           tooltip: {
             displayColors: false, backgroundColor: INK, padding: 8, cornerRadius: 8,
-            titleFont: { family: "Manrope, system-ui, sans-serif", weight: "700" },
+            titleFont: { family: "Barlow Condensed, sans-serif", weight: "700", size: 14 }, bodyFont: { family: "Barlow, sans-serif" },
             callbacks: {
               title: (items) => `${fmt(items[0].parsed.x, 2)} km`,
               label: (item) => `${fmt(item.parsed.y)} m`,
@@ -540,7 +629,7 @@
     if (ACT_COLOR[mode]) f.act.add(mode);
     renderList();
     const vis = state.trails.filter(matches);
-    if (vis.length) map.fitBounds(L.latLngBounds(vis.flatMap((x) => x.bounds)), fitPadding());
+    if (vis.length) map.fitBounds(overviewBounds(vis), fitPadding());
   }
 
   function chooseMode(mode) {
@@ -672,7 +761,6 @@
       state.selected = null;
       if (chart) { chart.destroy(); chart = null; }
       poiLayer.clearLayers();
-      if (!map.hasLayer(waterLayer)) waterLayer.addTo(map);
       $("#detail-view").hidden = true;
       $("#list-view").hidden = false;
       styleForSelection();
@@ -727,7 +815,7 @@
       const mode = store.get("mode");
       if (mode) applyMode(mode);
       else {
-        map.fitBounds(L.latLngBounds(trails.flatMap((x) => x.bounds)), fitPadding());
+        map.fitBounds(overviewBounds(trails), fitPadding());
         showWelcome(true);
       }
     }

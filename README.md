@@ -39,6 +39,8 @@ site/gpx/<slug>.gpx   ← cleaned GPX: no times, HR, device or author
    snow:
      it: "Neve sopra i 2000 m fino a giugno."
      en: "Snow above 2000 m until June."
+   snow_months: [11, 12, 1, 2, 3, 4, 5]  # months the snow note is shown at the
+                                         # top of the route page; omit = Nov–Apr
    water:
      - { name: "Fontana Alpe X", lat: 45.5612, lon: 7.6801 }
    poi:

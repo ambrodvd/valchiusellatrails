@@ -5,10 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Valchiusella Trail</title>
   <meta name="description" content="Tracce GPX della Valchiusella per trail running e gravel/MTB: mappa, altimetria, punti acqua e stagione.">
-  <meta name="theme-color" content="#12262b">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#013c4b">
+  <link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="css/style.css">
@@ -36,7 +35,6 @@
   <div class="welcome" id="welcome" hidden>
     <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <img class="welcome-logo" src="img/logo-vmh.png" alt="Valchiusella Mountain Hub" width="72" height="72">
-      <p class="eyebrow" data-i18n="welcomeEyebrow"></p>
       <h1 id="welcome-title" data-i18n="welcomeTitle"></h1>
       <p class="welcome-text" data-i18n="welcomeText"></p>
       <div class="welcome-choices">
@@ -67,8 +65,8 @@
     <section id="list-view">
       <div class="sheet-head">
         <div>
-          <p class="eyebrow" id="site-subtitle"></p>
           <h1 id="count"></h1>
+          <p class="sub" id="site-subtitle"></p>
         </div>
         <button type="button" class="filter-btn" id="filter-toggle" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>

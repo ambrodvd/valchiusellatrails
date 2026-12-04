@@ -271,6 +271,7 @@ def process_trail(gpx_path: Path, cfg: dict, global_water: list[dict]) -> dict:
     if style and "trail" not in activity:
         raise ValueError(f"{slug}: 'style' only applies to activity 'trail'")
     season = [int(m) for m in meta.get("season", [])]
+    snow_months = [int(m) for m in meta.get("snow_months", [])]
     if any(m < 1 or m > 12 for m in season):
         raise ValueError(f"{slug}: season months must be 1-12")
 
@@ -338,6 +339,7 @@ def process_trail(gpx_path: Path, cfg: dict, global_water: list[dict]) -> dict:
         "activity": activity,
         "style": style,
         "season": season,
+        "snow_months": snow_months,
         "type": trail_type,
         "from_hub": bool(from_hub),
         "distance_km": round(dist / 1000, 2),
