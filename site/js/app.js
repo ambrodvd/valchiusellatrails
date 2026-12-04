@@ -9,6 +9,8 @@
   const INK = "#12262b";
   const NOW_MONTH = new Date().getMonth() + 1;
   const MOBILE = () => window.matchMedia("(max-width: 820px)").matches;
+  // phones/tablets: no hover, so no tooltips and a wider tap tolerance
+  const TOUCH = window.matchMedia("(hover: none)").matches;
 
   const ICON = {
     dist: '<svg viewBox="0 0 24 24"><path d="M4 18c3 0 4-12 8-12s5 12 8 12"/></svg>',
@@ -50,7 +52,7 @@
 
   function fitPadding() {
     if (MOBILE()) {
-      return { paddingTopLeft: [24, 80], paddingBottomRight: [24, $("#panel").offsetHeight + 24] };
+      return { paddingTopLeft: [24, 80], paddingBottomRight: [24, sheetHeight() + 24] };
     }
     return { paddingTopLeft: [$("#panel").offsetWidth + 50, 90], paddingBottomRight: [50, 40] };
   }
@@ -111,18 +113,22 @@
       const color = colorOf(tr);
       const casing = L.polyline(tr.line, { color: INK, weight: 8, opacity: 0.55, interactive: false, lineJoin: "round" });
       const line = L.polyline(tr.line, { color, weight: 5, opacity: 1, interactive: false, lineJoin: "round" });
-      const hit = L.polyline(tr.line, { color: "#000", weight: 20, opacity: 0, interactive: true });
+      // hit line: hover feedback on desktop only. Clicks/taps are resolved by
+      // onMapClick(), which finds every route under the finger.
+      const hit = L.polyline(tr.line, { color: "#000", weight: 20, opacity: 0, interactive: !TOUCH });
       const start = L.marker(tr.start, {
         icon: L.divIcon({ className: "", html: `<div class="start-pin" style="--c:${color}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] }),
+        interactive: false,
       });
-      hit.on("click", () => go(tr.slug));
-      start.on("click", () => go(tr.slug));
-      hit.on("mouseover", () => hoverTrail(tr.slug, true));
-      hit.on("mouseout", () => { hoverTrail(tr.slug, false); hideCursor(); });
-      hit.on("mousemove", (e) => { if (state.selected === tr.slug) syncChartToLatLng(e.latlng); });
-      hit.bindTooltip(() => loc(tr.title), { sticky: true, className: "trail-tip" });
+      if (!TOUCH) {
+        hit.on("mouseover", () => hoverTrail(tr.slug, true));
+        hit.on("mouseout", () => { hoverTrail(tr.slug, false); hideCursor(); });
+        hit.on("mousemove", (e) => { if (state.selected === tr.slug) syncChartToLatLng(e.latlng); });
+        hit.bindTooltip(() => loc(tr.title), { sticky: true, className: "trail-tip" });
+      }
       trailLayers.set(tr.slug, { casing, line, hit, start });
     }
+    map.on("click", onMapClick);
 
     // all water points (water.yaml): always on the overview map
     waterLayer = L.layerGroup().addTo(map);
@@ -135,13 +141,58 @@
     });
   }
 
+  // ------------------------------------------------------------ tap/click on a route
+  // Distance (px) from point p to segment a-b.
+  function segDist(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = dx * dx + dy * dy;
+    let k = len ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / len : 0;
+    k = Math.max(0, Math.min(1, k));
+    return Math.hypot(p.x - (a.x + k * dx), p.y - (a.y + k * dy));
+  }
+
+  function trailsNear(latlng, tolPx) {
+    const p = map.latLngToContainerPoint(latlng);
+    const out = [];
+    for (const [slug, lay] of trailLayers) {
+      if (!map.hasLayer(lay.line)) continue;
+      const tr = state.trails.find((x) => x.slug === slug);
+      const pts = tr.line.map((ll) => map.latLngToContainerPoint(ll));
+      let best = Infinity;
+      for (let i = 1; i < pts.length && best > 0; i++) best = Math.min(best, segDist(p, pts[i - 1], pts[i]));
+      if (best <= tolPx) out.push({ tr, d: best });
+    }
+    return out.sort((a, b) => a.d - b.d).map((x) => x.tr);
+  }
+
+  function onMapClick(e) {
+    const hits = trailsNear(e.latlng, TOUCH ? 22 : 12);
+    if (!hits.length) return;
+    if (hits.length === 1) { openTrail(hits[0].slug); return; }
+    // overlapping routes (e.g. everything leaving the Hub): let the user pick
+    const box = document.createElement("div");
+    box.className = "pick";
+    box.innerHTML = `<p>${esc(t("pickTrail"))}</p>` + hits.map((tr) =>
+      `<button type="button" data-slug="${esc(tr.slug)}" style="--c:${colorOf(tr)}"><i></i><span>${esc(loc(tr.title))}</span><small>${fmt(tr.distance_km, 1)} km</small></button>`).join("");
+    const popup = L.popup({ maxWidth: 280, autoPanPaddingBottomRight: [10, MOBILE() ? sheetHeight() + 10 : 10] })
+      .setLatLng(e.latlng).setContent(box).openOn(map);
+    $$("button", box).forEach((b) => b.addEventListener("click", () => { map.closePopup(popup); openTrail(b.dataset.slug); }));
+  }
+
+  function openTrail(slug) {
+    if (state.selected === slug) { if (MOBILE() && sheet !== "full") setSheet("half"); return; }
+    go(slug);
+  }
+
   function hoverTrail(slug, on) {
     const lay = trailLayers.get(slug);
     if (!lay) return;
     if (!state.selected) {
       lay.line.setStyle({ weight: on ? 7 : 5 });
       lay.casing.setStyle({ weight: on ? 11 : 8 });
-      if (on) { lay.casing.bringToFront(); lay.line.bringToFront(); lay.hit.bringToFront(); }
+      // never re-stack the hit line here: moving the element under the pointer
+      // fires mouseover again (endless loop) and can swallow the click
+      if (on) { lay.casing.bringToFront(); lay.line.bringToFront(); }
     }
     const card = $(`.card[data-slug="${CSS.escape(slug)}"]`);
     if (card) card.classList.toggle("hl", on);
@@ -308,6 +359,7 @@
     });
 
     if (!state.selected) showOnMap(new Set(visible.map((x) => x.slug)));
+    updatePill();
   }
 
   function monthsHTML(season) {
@@ -362,7 +414,7 @@
 
     $("#back").addEventListener("click", () => go(null));
     $$("#detail-view .pois button").forEach((b) => b.addEventListener("click", () => {
-      if (MOBILE()) setExpanded(false);
+      if (MOBILE()) setSheet("half");
       map.setView([+b.dataset.lat, +b.dataset.lon], Math.max(map.getZoom(), 15));
     }));
 
@@ -507,9 +559,93 @@
   }
 
   // ------------------------------------------------------------ mobile sheet
-  function setExpanded(on) {
-    $("#panel").classList.toggle("expanded", on);
-    $("#grip").setAttribute("aria-expanded", String(on));
+  // Three positions: "min" (fully hidden, a pill brings it back), "half", "full".
+  let sheet = "half";
+
+  function sheetHeight(s = sheet) {
+    if (!MOBILE()) return $("#panel").offsetHeight;
+    if (s === "min") return 70;
+    if (s === "full") return window.innerHeight - 70;
+    return window.innerHeight * 0.46;
+  }
+
+  function setSheet(s) {
+    sheet = s;
+    const panel = $("#panel");
+    panel.classList.toggle("full", s === "full");
+    panel.classList.toggle("min", s === "min");
+    document.body.dataset.sheet = s;
+    $("#grip").setAttribute("aria-expanded", String(s === "full"));
+    updatePill();
+  }
+
+  function updatePill() {
+    const pill = $("#sheet-pill");
+    pill.hidden = !(MOBILE() && sheet === "min");
+    const tr = state.selected && state.trails.find((x) => x.slug === state.selected);
+    $("#sheet-pill-text").textContent = tr ? loc(tr.title) : t("count")(state.trails.filter(matches).length);
+  }
+
+  // Drag the bar (or the header, when the sheet is scrolled to the top) to
+  // resize; release snaps to the nearest position, biased by fling direction.
+  function bindSheetDrag() {
+    const panel = $("#panel");
+    let start = null, lastY = 0, lastT = 0, vel = 0, dragging = false;
+
+    panel.addEventListener("touchstart", (e) => {
+      if (!MOBILE() || e.touches.length !== 1) return;
+      const onBar = e.target.closest(".sheet-bar");
+      const onHead = e.target.closest(".sheet-head, .hero") && panel.scrollTop <= 0;
+      if (!onBar && !onHead) return;
+      start = { y: e.touches[0].clientY, h: panel.getBoundingClientRect().height };
+      lastY = start.y; lastT = e.timeStamp; vel = 0; dragging = false;
+    }, { passive: true });
+
+    panel.addEventListener("touchmove", (e) => {
+      if (!start) return;
+      const y = e.touches[0].clientY;
+      const dy = y - start.y;
+      if (!dragging) {
+        if (Math.abs(dy) < 8) return;
+        dragging = true;
+        panel.classList.add("dragging");
+      }
+      e.preventDefault();
+      vel = (y - lastY) / Math.max(1, e.timeStamp - lastT);
+      lastY = y; lastT = e.timeStamp;
+      const h = Math.max(0, Math.min(sheetHeight("full"), start.h - dy));
+      panel.style.height = `${h}px`;
+    }, { passive: false });
+
+    const end = () => {
+      if (!start) return;
+      const wasDragging = dragging;
+      const h = panel.getBoundingClientRect().height;
+      start = null; dragging = false;
+      if (!wasDragging) return;
+      panel.dataset.justDragged = "1";
+      setTimeout(() => { delete panel.dataset.justDragged; }, 350);
+      panel.classList.remove("dragging");
+      panel.style.height = "";
+      const stops = [["min", 0], ["half", sheetHeight("half")], ["full", sheetHeight("full")]];
+      // project the fling ~220 ms ahead, capped so a flick moves one stop at most
+      const target = h - Math.max(-140, Math.min(140, vel * 220));
+      let best = stops[0];
+      for (const st of stops) if (Math.abs(st[1] - target) < Math.abs(best[1] - target)) best = st;
+      setSheet(best[0]);
+    };
+    panel.addEventListener("touchend", end);
+    panel.addEventListener("touchcancel", end);
+
+    // a drag that ends on the grip must not also count as a tap
+    $("#grip").addEventListener("click", () => {
+      if (panel.dataset.justDragged) return;
+      setSheet(sheet === "half" ? "full" : "half");
+    });
+    $("#sheet-hide").addEventListener("click", () => setSheet("min"));
+    $("#sheet-pill").addEventListener("click", () => setSheet("half"));
+    $("#f-search").addEventListener("focus", () => { if (MOBILE()) setSheet("full"); });
+    window.addEventListener("resize", updatePill);
   }
 
   // ------------------------------------------------------------ routing
@@ -529,7 +665,7 @@
       styleForSelection();
       renderDetail(tr);
       $("#panel").scrollTop = 0;
-      if (MOBILE()) setExpanded(false);
+      if (MOBILE()) setSheet("half");
       map.fitBounds(tr.bounds, fitPadding());
       document.title = `${loc(tr.title)} · ${state.cfg.site.title}`;
     } else {
@@ -544,6 +680,7 @@
       document.title = state.cfg.site.title;
       if (slug) $("#cards").insertAdjacentHTML("afterbegin", `<li class="empty">${esc(t("notFound"))}</li>`);
     }
+    updatePill();
   }
 
   // ------------------------------------------------------------ language
@@ -554,6 +691,7 @@
     $$(".lang button").forEach((b) => b.classList.toggle("on", b.dataset.lang === state.lang));
     $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    $$("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     $("#site-subtitle").textContent = loc(state.cfg.site.subtitle);
     if (map) { setupLayerControl(); route(); }
   }
@@ -580,7 +718,8 @@
     initMap();
     bindFilters();
     $$(".lang button").forEach((b) => b.addEventListener("click", () => applyLang(b.dataset.lang)));
-    $("#grip").addEventListener("click", () => setExpanded(!$("#panel").classList.contains("expanded")));
+    bindSheetDrag();
+    setSheet("half");
     bindWelcome();
     window.addEventListener("hashchange", route);
     route();

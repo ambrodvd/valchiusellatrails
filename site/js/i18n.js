@@ -29,6 +29,8 @@ window.I18N = {
     welcomeTitle: "Benvenuto in Valchiusella",
     welcomeText: "Sentieri, creste e strade bianche tra la Valchiusella e il Canavese: scegli come vuoi muoverti e scarica la traccia GPX, con altimetria, punti acqua e stagione consigliata.",
     welcomeAll: "Vedi tutti i percorsi",
+    hidePanel: "Nascondi pannello",
+    pickTrail: "Quale percorso?",
   },
   en: {
     search: "Search a trail…",
@@ -59,5 +61,7 @@ window.I18N = {
     welcomeTitle: "Welcome to Valchiusella",
     welcomeText: "Trails, ridges and gravel roads across Valchiusella and the Canavese: choose how you want to move and download the GPX, with elevation profile, water points and best season.",
     welcomeAll: "Show all routes",
+    hidePanel: "Hide panel",
+    pickTrail: "Which route?",
   },
 };

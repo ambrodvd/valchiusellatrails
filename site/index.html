@@ -57,7 +57,12 @@
 
   <!-- floating panel / bottom sheet -->
   <aside class="sheet" id="panel">
-    <button class="grip" id="grip" aria-label="Expand"><span></span></button>
+    <div class="sheet-bar">
+      <button type="button" class="grip" id="grip" aria-label="Expand"><span></span></button>
+      <button type="button" class="sheet-hide" id="sheet-hide" data-i18n-aria="hidePanel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
 
     <section id="list-view">
       <div class="sheet-head">
@@ -110,6 +115,12 @@
 
     <section id="detail-view" hidden></section>
   </aside>
+
+  <!-- mobile: shown when the sheet is fully hidden -->
+  <button type="button" class="sheet-pill" id="sheet-pill" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+    <span id="sheet-pill-text"></span>
+  </button>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
