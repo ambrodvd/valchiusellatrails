@@ -1,0 +1,12 @@
+title:
+  it: "Maratona morenica"
+  en: "Morenic marathon"
+description:
+  it: "La maratona morenica della Valchiusella, tra strade sterrate, laghi e salite nei boschi"
+  en: "The Valchiusella moraine marathon, through dirt roads, lakes and woodland climbs"
+activity: [trail]
+style: runnable
+season: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+snow:
+  it: "Solitamente corribile anche nella stagione invernale"
+  en: "Usually runnable in winter too"
