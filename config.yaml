@@ -11,9 +11,9 @@ site:
 # TODO: set the exact coordinates of the Hub (right-click in Google Maps → copy coords).
 hub:
   name: Valchiusella Mountain Hub
-  lat: 45.5095
-  lon: 7.7490
-  url: ""            # optional link (website, Instagram…)
+  lat: 45.50931309207037
+  lon: 7.750936177005863
+  url: "https://www.instagram.com/valchiusellamountainhub/"            # optional link (website, Instagram…)
   hub_radius_m: 600
 
 map:
