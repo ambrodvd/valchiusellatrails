@@ -13,7 +13,12 @@
   const NOW_MONTH = new Date().getMonth() + 1;
   const MOBILE = () => window.matchMedia("(max-width: 820px)").matches;
   // phones/tablets: no hover, so no tooltips and a wider tap tolerance
-  const TOUCH = window.matchMedia("(hover: none)").matches;
+  // Some Android phones report "hover: hover", so also go by the pointer type
+  // and, per event, by what actually touched the screen (lastPointer).
+  const TOUCH = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+  let lastPointer = TOUCH ? "touch" : "mouse";
+  document.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType || "mouse"; }, true);
+  const byMouse = () => lastPointer === "mouse";
 
   const ICON = {
     dist: '<svg viewBox="0 0 24 24"><path d="M4 18c3 0 4-12 8-12s5 12 8 12"/></svg>',
@@ -129,7 +134,7 @@
         interactive: false,
       });
       if (!TOUCH) {
-        hit.on("mouseover", () => hoverTrail(tr.slug, true));
+        hit.on("mouseover", () => { if (byMouse()) hoverTrail(tr.slug, true); });
         hit.on("mouseout", () => { hoverTrail(tr.slug, false); hideCursor(); });
         hit.on("mousemove", (e) => { if (state.selected === tr.slug) syncChartToLatLng(e.latlng); });
         hit.bindTooltip(() => loc(tr.title), { sticky: true, className: "trail-tip" });
@@ -196,13 +201,15 @@
       for (let i = 1; i < pts.length && best > 0; i++) best = Math.min(best, segDist(p, pts[i - 1], pts[i]));
       if (best <= tolPx) out.push({ tr, d: best });
     }
-    return out.sort((a, b) => a.d - b.d).map((x) => x.tr);
+    return out.sort((a, b) => a.d - b.d);
   }
 
   function onMapClick(e) {
-    const hits = trailsNear(e.latlng, TOUCH ? 22 : 12);
-    if (!hits.length) return;
-    if (hits.length === 1) { openTrail(hits[0].slug); return; }
+    const near = trailsNear(e.latlng, byMouse() ? 12 : 24);
+    if (!near.length) return;
+    // one route clearly closest to the finger: open it; ask only when lines really overlap
+    if (near.length === 1 || near[1].d - near[0].d > 6) { openTrail(near[0].tr.slug); return; }
+    const hits = near.filter((x) => x.d - near[0].d <= 6).map((x) => x.tr);
     // overlapping routes (e.g. everything leaving the Hub): let the user pick
     const box = document.createElement("div");
     box.className = "pick";
@@ -389,7 +396,7 @@
       const slug = c.dataset.slug;
       c.addEventListener("click", () => go(slug));
       c.addEventListener("keydown", (e) => { if (e.key === "Enter") go(slug); });
-      c.addEventListener("mouseenter", () => hoverTrail(slug, true));
+      c.addEventListener("mouseenter", () => { if (byMouse()) hoverTrail(slug, true); });
       c.addEventListener("mouseleave", () => hoverTrail(slug, false));
     });
 
